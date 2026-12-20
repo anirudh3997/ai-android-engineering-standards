@@ -11,6 +11,11 @@
 - One immutable `UiState` per screen via `StateFlow`, using `stateIn(WhileSubscribed(5_000))`.
 - Persist small restorable input in `SavedStateHandle`.
 - Represent one-off results as state the UI consumes, so they are not lost.
+- ViewModels stay independent of Android lifecycle objects (`Context`, `Activity`). Expose state and receive user actions via method calls (UDF/MVVM).
+## Adaptive layouts
+- Use Material 3 Window Size Classes via `currentWindowAdaptiveInfo().windowSizeClass` instead of hardcoded boolean tablet checks.
+- Breakpoints: Compact <600dp, Medium 600–840dp, Expanded ≥840dp.
+- Support large or resizable screens, foldables, and edge-to-edge insets.
 ## Navigation
 - Use Navigation Compose with type-safe routes (`@Serializable` route objects), not string routes.
 - Pass IDs in routes, not large objects. Let the destination load data from the repository.

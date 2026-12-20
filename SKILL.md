@@ -1,7 +1,7 @@
 ---
 name: android-engineering-standards
 description: Use for native Android work in Kotlin and Jetpack Compose — architecture, Compose UI, coroutines, Room migrations, ANR/crash debugging, cold start and jank, R8/release, Play policy and accessibility.
-version: 2.2.0
+version: 2.2.1
 author: Anirudh Mangalvedhe, GARUDA
 license: MIT
 last_reviewed: 2026-12-20

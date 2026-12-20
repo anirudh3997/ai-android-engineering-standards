@@ -14,6 +14,7 @@
 - No side effects in composition. Use `LaunchedEffect` and `DisposableEffect` with correct keys.
 - Collect with `collectAsStateWithLifecycle()` to pause flow collection in background and save battery.
 - Strong Skipping: default in Kotlin 2.0.20+ Compose compiler, but behavior varies with Compose BOM and compiler version. Verify the project's versions before relying on it; do not assume a BOM version.
+- Wrap unstable collections passed to composables in `ImmutableList` (or a stable wrapper) so they can skip.
 - Hoist state; accept a `Modifier` parameter in reusable composables.
 - Give lazy lists stable `key` and `contentType`.
 - Defer frequently changing reads using lambda modifiers (`offset {}`, `graphicsLayer {}`).
