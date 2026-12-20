@@ -1,0 +1,31 @@
+name: validate
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'   # weekly, catches a stale last_reviewed date
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate skill metadata, reference routing, links, and evals
+        run: python3 scripts/check_skill.py
+
+      - name: Check script syntax
+        run: |
+          bash -n scripts/check_elf_alignment.sh
+          bash -n scripts/verify.sh
+          python3 -m py_compile scripts/compose_stability_report.py scripts/check_skill.py
