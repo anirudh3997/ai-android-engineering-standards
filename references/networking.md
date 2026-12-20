@@ -1,0 +1,13 @@
+# Networking
+- One shared OkHttp client, so connections are pooled and HTTP/2 is reused.
+- Set connect, read, write and call timeouts.
+- Retry only idempotent requests (or those with an idempotency key), with capped exponential backoff and jitter. Honour `Retry-After`. Do not retry most 4xx.
+- Serialise token refresh so parallel 401s trigger one refresh.
+- Honour `Cache-Control` and `ETag`.
+- Paginate lists, request only needed fields, cancel stale searches and debounce input.
+- Let OkHttp handle compression; do not set `Accept-Encoding` manually.
+- Size images to their display area; use a caching loader and WebP or AVIF.
+- Offline-capable screens: observe Room, refresh from network, define conflict rules.
+- Use WorkManager for deferrable uploads and sync, with constraints.
+- Parse defensively: tolerate unknown fields and enum values.
+- Redact tokens and personal data from logs; disable body logging in release.
