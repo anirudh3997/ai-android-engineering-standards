@@ -16,5 +16,10 @@ Treat these as ceilings, not targets.
 - Never pass large objects in Bundles; pass IDs.
 - Room schema changes need tested migrations; no destructive fallback in production.
 - Catch only exceptions you can handle. Record non-fatals without personal data.
+## Room migrations
+- Write explicit `Migration(from, to)` objects; test with `MigrationTestHelper` against exported schemas.
+- Keep schema JSON files in version control. Never use `fallbackToDestructiveMigration()` on production data.
+- Handle rename, type change, and new non-null columns with defaults in one tested step per version.
+- For complex changes, migrate in two steps: add and backfill, then switch reads, then drop old columns.
 ## Fix process
 Reproduce, find the root cause, add a failing test, fix, verify on affected API levels and devices. Upload mapping files for every release.

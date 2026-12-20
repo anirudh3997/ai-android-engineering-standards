@@ -11,3 +11,9 @@
 - Meaningful content descriptions; null for decoration.
 - Support large font scales, TalkBack order and sufficient contrast.
 - Never rely on colour alone.
+- Use semantic roles and headings for screen readers; test with TalkBack.
+# Localization
+- Keep user-facing strings in `strings.xml`; use plurals and placeholders correctly.
+- Avoid concatenating translated fragments. Use format strings and `stringResource`.
+- Support RTL layouts with start/end attributes.
+- Format dates, numbers, and currency with locale-aware APIs.
