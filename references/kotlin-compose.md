@@ -14,7 +14,7 @@
 - No side effects in composition. Use `LaunchedEffect` and `DisposableEffect` with correct keys.
 - Collect with `collectAsStateWithLifecycle()` to pause flow collection in background and save battery.
 - Strong Skipping: default in Kotlin 2.0.20+ Compose compiler, but behavior varies with Compose BOM and compiler version. Verify the project's versions before relying on it; do not assume a BOM version.
-- Wrap unstable collections passed to composables in `ImmutableList` (or a stable wrapper) so they can skip.
+- Wrap unstable collections in `ImmutableList` only when Strong Skipping is not enabled or the compiler version does not support it. With Strong Skipping on recent compiler versions, parameters are compared by instance equality and wrapping is usually unnecessary; check the version first.
 - Hoist state; accept a `Modifier` parameter in reusable composables.
 - Give lazy lists stable `key` and `contentType`.
 - Defer frequently changing reads using lambda modifiers (`offset {}`, `graphicsLayer {}`).
@@ -27,16 +27,14 @@
 
 ## Negative examples
 
-Bad — blocking I/O on the main dispatcher:
+Bad — non-suspend Room call on the main thread:
 ```kotlin
-viewModelScope.launch { // Main dispatcher
-    val user = database.userDao().getUser() // throws or janks
-}
+val user = database.userDao().getUserBlocking() // main thread; requires allowMainThreadQueries()
 ```
-Good — main-safe repository with injected dispatcher:
+Good — suspend DAO or main-safe repository:
 ```kotlin
-class UserRepository(private val dao: UserDao, private val io: CoroutineDispatcher) {
-    suspend fun getUser(id: String): User = withContext(io) { dao.getUser(id) }
+class UserRepository(private val dao: UserDao) {
+    suspend fun getUser(id: String): User = dao.getUser(id) // Room runs suspend queries off main
 }
 ```
 

@@ -1,7 +1,7 @@
 ---
 name: android-engineering-standards
 description: Use for native Android work in Kotlin and Jetpack Compose — architecture, Compose UI, coroutines, Room migrations, ANR/crash debugging, cold start and jank, R8/release, Play policy and accessibility.
-version: 2.2.1
+version: 2.2.2
 author: Anirudh Mangalvedhe, GARUDA
 license: MIT
 last_reviewed: 2026-12-20
@@ -16,6 +16,9 @@ metadata:
 
 ## When to Use
 Any native Android task: writing, reviewing, debugging, or releasing Kotlin/Compose code. Also use for ANR and crash investigations, Room migrations, cold start, jank and memory work, Play policy and release checks, accessibility, and modularization or KMP questions.
+
+## When not to use
+Not for Flutter, React Native, or other cross-platform UI frameworks, server-side Kotlin (Ktor/Spring), or pure Gradle plugin work with no Android app code.
 
 ## How to work
 1. Read existing code, build files, and conventions first. Project conventions beat this file unless they cause a bug or security risk; say so when they do.
@@ -33,7 +36,6 @@ Any native Android task: writing, reviewing, debugging, or releasing Kotlin/Comp
 - Domain layer has no Android dependencies.
 - Performance claims need a before-and-after measurement.
 - No `fallbackToDestructiveMigration()` on production user data.
-- Never assume a library version or policy deadline; verify against current docs before stating it as fact.
 
 ## References
 | Task | File |
@@ -46,7 +48,6 @@ Any native Android task: writing, reviewing, debugging, or releasing Kotlin/Comp
 | Crashes, ANRs, Room migration failures | references/stability.md |
 | Security, privacy, accessibility, localization | references/security-a11y.md |
 | Tests, review, release, Play target API policy | references/quality-release.md |
-| Behaviour evals for this skill | evals.md |
 
 ## Done checklist
 Build, lint, and tests pass. Loading, empty, error, and offline states handled. Survives rotation and process death. Accessible. No new warnings. Version and policy claims verified against current docs.

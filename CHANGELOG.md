@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2 — 2026-12-20
+- Eval fixes: Room suspend DAO is main-safe (fixed eval #1 fail rule), Play policy eval no longer hardcodes an API fact, renamed startup eval, added evals for Window Size Classes, ImmutableList vs Strong Skipping, lifecycle collection, process death, and accessibility, plus a scoring table.
+- SKILL.md: added "When not to use", removed `evals.md` from the agent-facing References table, removed the duplicate non-negotiable.
+- `kotlin-compose.md`: tied `ImmutableList` advice to Strong Skipping / compiler version; fixed the Room negative example to use a non-suspend DAO call.
+
 ## 2.2.1 — 2026-12-20
 - Added pass/fail criteria to every eval in `evals.md`.
 - Restored Window Size Class breakpoints (Compact <600dp, Medium 600–840dp, Expanded ≥840dp) and ViewModel lifecycle independence in `references/architecture.md`.
