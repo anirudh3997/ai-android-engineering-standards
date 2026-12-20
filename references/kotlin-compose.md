@@ -22,42 +22,9 @@
 - Never write state already read in the same composition.
 - Put strings and dimensions in resources or the theme. Add previews for key states.
 - Localize user-facing strings through `stringResource`; do not hardcode text in composables.
+- WorkManager and background limits: see references/networking.md and references/examples.md.
 ## UI platform
-- Handle edge-to-edge insets, predictive back, and large or resizable screens.
+- Handle edge-to-edge insets, predictive back, large or resizable screens (see references/adaptive-ui.md), and lifecycle effects (see references/navigation.md).
 
-## Negative examples
-
-Bad — non-suspend Room call on the main thread:
-```kotlin
-val user = database.userDao().getUserBlocking() // main thread; requires allowMainThreadQueries()
-```
-Good — suspend DAO or main-safe repository:
-```kotlin
-class UserRepository(private val dao: UserDao) {
-    suspend fun getUser(id: String): User = dao.getUser(id) // Room runs suspend queries off main
-}
-```
-
-Bad — state read in composition causing every-frame recomposition:
-```kotlin
-Box(Modifier.offset(y = scrollState.value.dp))
-```
-Good — deferred read in layout phase:
-```kotlin
-Box(Modifier.offset { IntOffset(0, scrollState.value) })
-```
-
-Bad — swallowing cancellation:
-```kotlin
-try { repository.sync() } catch (e: Exception) { /* ignored */ }
-```
-Good — rethrow cancellation, surface real errors:
-```kotlin
-try {
-    repository.sync()
-} catch (e: CancellationException) {
-    throw e
-} catch (e: IOException) {
-    _uiState.update { it.copy(error = e.message) }
-}
-```
+## Bad vs. good pairs
+Common anti-patterns with fixes: references/anti-patterns.md. Canonical snippets: references/examples.md.

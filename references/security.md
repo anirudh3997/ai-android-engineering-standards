@@ -1,0 +1,11 @@
+# Security and privacy
+- HTTPS only; configure Network Security Config. Pin certificates only with backup pins and a rotation plan.
+- Encrypt sensitive data with keys in Android Keystore. Exclude it from backups.
+- `android:exported="false"` unless required; validate every intent and deep link.
+- Use immutable `PendingIntent` unless mutation is needed.
+- Disable risky WebView settings and JavaScript bridges for untrusted content.
+- Request the fewest permissions, in context, and handle denial. Prefer scoped/system pickers over broad media permissions.
+- Server enforces authorisation and payments; the client is untrusted.
+- Never log secrets, tokens, or personal data; disable HTTP body logging in release builds.
+- Keep dependencies patched, and review third-party SDKs for permissions, transitive dependencies, and data collection.
+- Do not hardcode keys or secrets in resources, BuildConfig, or the manifest; inject them at build time.

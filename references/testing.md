@@ -1,0 +1,12 @@
+# Testing
+- Follow the project's test stack. Default to JUnit + Truth/AssertJ + Turbine for flows; use Kotest, MockK, or Robolectric only where the project already uses them or the user asks.
+- Unit: use cases, ViewModels, mappers, with `runTest` and fakes. Inject dispatchers so tests control time.
+- Integration: Room migrations with `MigrationTestHelper`, network with MockWebServer.
+- UI: critical flows only, using Compose UI tests (`createAndroidComposeRule`, `onNodeWithText`, `assertIsDisplayed`). Cover loading, empty, error, and offline states.
+- Every bug fix gets a regression test that fails before the fix.
+- Use `TestDispatcher`/`StandardTestDispatcher` and `advanceUntilIdle()` rather than real delays.
+- For Flows: Turbine `flow.test { awaitItem(); ... }`.
+- Keep tests deterministic: no real network, no real clock, no sleeps.
+- Benchmark startup/jank changes with Macrobenchmark rather than unit timing.
+- Prefer fakes over mocks at boundaries; assert on observable behavior, not implementation details.
+- Run `./gradlew testDebugUnitTest` (plus instrumented tests where available) before claiming done.
