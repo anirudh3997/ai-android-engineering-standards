@@ -1,6 +1,6 @@
 # Accessibility
-- Touch targets at least 48 dp.
-- Meaningful content descriptions; null for decoration.
+- Touch targets at least 48 dp. Material 3 `IconButton` and `Modifier.minimumInteractiveComponentSize()` enforce this.
+- Meaningful content descriptions from `stringResource(...)`; `null` for decoration.
 - Support large font scales (use `sp`, not `dp`, for text), TalkBack order and sufficient contrast.
 - Never rely on colour alone.
 - Use semantic roles and headings for screen readers; test with TalkBack.

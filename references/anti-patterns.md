@@ -1,13 +1,6 @@
-# Side effects and state
-- No side effects in composition. Use `LaunchedEffect` and `DisposableEffect` with correct keys.
-- Collect with `collectAsStateWithLifecycle()` so collection pauses in the background.
-- Hoist state; accept a `Modifier` parameter in reusable composables.
-- `remember` costly calculations with correct keys. `derivedStateOf` only when input changes more often than output.
-- Never write state already read in the same composition.
-- Leave Android lifecycle callbacks (onStart/onResume/onStop) to Compose lifecycle effects; see references/navigation.md.
-- Handle edge-to-edge insets and adaptive window sizes; see references/adaptive-ui.md.
+# Bad vs. good code pairs
 
-## Negative examples
+Common bugs and their fixes. The rules behind them are in references/kotlin-compose.md, references/navigation.md, references/adaptive-ui.md, and references/security.md.
 
 ### 1. Non-suspend Room call on the main thread
 Bad:
@@ -22,11 +15,12 @@ class UserRepository(private val dao: UserDao) {
 ```
 
 ### 2. State read in composition causing every-frame recomposition
-Bad:
+Bad — reads the scroll position during composition, so it recomposes on every scrolled pixel:
 ```kotlin
-Box(Modifier.offset(y = scrollState.value.dp))
+val offsetY = with(LocalDensity.current) { scrollState.value.toDp() }
+Box(Modifier.offset(y = offsetY))
 ```
-Good — deferred read in layout phase:
+Good — the same offset in pixels, read in the layout phase, so scrolling causes no recomposition:
 ```kotlin
 Box(Modifier.offset { IntOffset(0, scrollState.value) })
 ```
@@ -43,7 +37,7 @@ try {
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
-    _uiState.update { it.copy(error = e.message) }
+    _uiState.update { it.copy(error = R.string.error_offline) }
 }
 ```
 
@@ -52,17 +46,19 @@ Bad:
 ```kotlin
 class ProfileViewModel(private val context: Context) : ViewModel() // leaks Activity/lifecycle; use AndroidViewModel only as a last resort
 ```
-Good — inject a repository and expose state:
+Good — inject a repository and expose state; upstream errors become state instead of crashing `viewModelScope`:
 ```kotlin
 class ProfileViewModel(private val repo: ProfileRepository) : ViewModel() {
     val state: StateFlow<ProfileUiState> = repo.observe()
-        .map { ProfileUiState.Content(it) }
+        .map<Profile, ProfileUiState> { ProfileUiState.Content(it.name) }
+        .catch { emit(ProfileUiState.Error(R.string.error_generic)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState.Loading)
 }
 ```
+To add a retry path, see references/examples.md #1.
 
 ### 5. remember vs rememberSaveable
-Bad — lost on process death:
+Bad — lost on rotation and process death:
 ```kotlin
 var query by remember { mutableStateOf("") }
 ```
@@ -91,16 +87,16 @@ Good:
 ```kotlin
 viewModelScope.launch { repository.refresh() }
 ```
-Use `rememberCoroutineScope()` in composables for UI-scoped work.
+Use `rememberCoroutineScope()` in composables for UI-scoped work, and WorkManager for work that must outlive the app process.
 
 ### 8. Destructive migration on production data
 Bad:
 ```kotlin
 Room.databaseBuilder(...).fallbackToDestructiveMigration().build()
 ```
-Good — an explicit, tested migration:
+Good — explicit, tested migrations (auto-migrations are declared in `@Database(autoMigrations = …)`):
 ```kotlin
-Room.databaseBuilder(...).addMigrations(MIGRATION_1_2).build()
+Room.databaseBuilder(...).addMigrations(MIGRATION_2_3).build()
 ```
 
 ### 9. String routes
@@ -121,5 +117,28 @@ val isTablet = context.resources.configuration.smallestScreenWidthDp >= 600
 ```
 Good:
 ```kotlin
-val sizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
+val twoPane = currentWindowAdaptiveInfo().windowSizeClass
+    .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+```
+Do not use the deprecated `windowWidthSizeClass` in new code.
+
+### 11. Logging a token "only in debug"
+Bad:
+```kotlin
+if (BuildConfig.DEBUG) Log.d(TAG, "token=$token") // debug builds reach QA; logcat ends up in bug reports
+```
+Good — never log the secret; log a fingerprint and redact headers:
+```kotlin
+Log.d(TAG, "token len=${token.length} …${token.takeLast(4)}")
+HttpLoggingInterceptor().apply { redactHeader("Authorization"); redactHeader("Cookie") }
+```
+
+### 12. Overriding onBackPressed
+Bad — never called for apps targeting API 36:
+```kotlin
+override fun onBackPressed() { if (searchOpen) closeSearch() else super.onBackPressed() }
+```
+Good:
+```kotlin
+BackHandler(enabled = searchOpen) { closeSearch() } // Compose; in Views use an OnBackPressedCallback
 ```

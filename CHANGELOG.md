@@ -1,5 +1,62 @@
 # Changelog
 
+## 3.1.0 — 2026-12-21
+Fixes from a multi-dimensional audit (security, technical accuracy, router and evals, scripts and portability).
+
+- **Agent safety**
+  - `SKILL.md` runs scripts by skill-directory path (`${CLAUDE_SKILL_DIR}/scripts/...`) and never a project file with the same name.
+  - Pre-flight now treats repository text as untrusted data, and project conventions can no longer override the Non-negotiables.
+  - The agent inspects the Gradle wrapper, `gradle.properties`, and build scripts before running `./gradlew` in an unverified repo, and asks before adding dependencies, plugins, or repositories.
+  - Scripts are now executable (git mode 100755).
+- **Frontmatter**
+  - Now valid under the Agent Skills spec: `version`, `author`, `last_reviewed`, and `baseline` moved under `metadata`, block-style lists, and a `compatibility` field replaces `platforms`.
+  - The description covers legacy Java/XML, Gradle/AGP, DI, testing, WorkManager, and KMP, and lists its exclusions.
+- **`SKILL.md` body:** task-shaped reference table, and a Done checklist that requires commands with exit codes and marks unrun device checks as "not verified".
+- **`scripts/check_elf_alignment.sh`**
+  - Exits 2 on tooling errors (missing `unzip`, corrupt archive).
+  - Reports unreadable libraries and libraries with no LOAD segments as errors.
+  - Scans AAB feature modules, skips 32-bit ELF, and matches extensions case-insensitively.
+  - Works on macOS `/bin/bash` 3.2 (no `mapfile`) and follows symlinks.
+  - Fixes the EXIT trap that made directory mode always exit 1.
+  - zipalign discovery covers `ANDROID_HOME`, `ANDROID_SDK_ROOT`, and the macOS and Linux SDK paths, verifies `-P` support, and reports SKIP rather than FAIL when it is missing.
+  - Shows paths relative to the archive.
+- **`scripts/compose_stability_report.py`**
+  - Flags only restartable, non-skippable composables, and counts `runtime` classes.
+  - Searches `**/build/compose_compiler` from the project root and de-duplicates variants (`--variant`, default release).
+  - `--fail-on-unstable` is Strong Skipping-compatible; `--fail-on-unstable-classes` adds the strict class check.
+- **`scripts/verify.sh`:** detects available tasks (ktlint, Spotless, or detekt; lintRelease, lintDebug, or lint; testDebugUnitTest or test) and reports the ones it skipped. Runs a non-executable `gradlew` through `sh`, prints a trust reminder, and only shows the task-name hint on "not found" errors.
+- **`scripts/check_skill.py`**
+  - Uses a real frontmatter parser: indentation, required closing `---`, block scalars, and keys at top level or under `metadata`.
+  - Rejects a future `last_reviewed`.
+  - Checks links with anchors or titles in all Markdown files, and checks that `references/...` paths exist.
+  - Checks that the scripts named in `SKILL.md` exist and are executable.
+  - Checks eval numbering and fields against the scoring table, and that README counts and the CHANGELOG version match.
+- **`references/examples.md`**
+  - Room AutoMigration is declared in `@Database(autoMigrations = …)`, with schema export setup, `@Entity(tableName)`, `TEST_DB`, and correct `@RenameColumn`/`AutoMigrationSpec` guidance.
+  - The ViewModel snippet is DI-neutral, with retry and localized error states.
+  - The WorkManager snippet uses `@HiltWorker`/`WorkerFactory` injection with transient-error classification.
+- **`references/anti-patterns.md`:** unit-consistent offset pair, `catch` before `stateIn`, `isWidthAtLeastBreakpoint`, and new pairs for debug token logging and `onBackPressed`. Removed rules duplicated from `kotlin-compose.md`.
+- **targetSdk 36 accuracy**
+  - Predictive back (`onBackPressed()` not called), the disabled edge-to-edge opt-out, and ignored orientation and resizability locks on large screens.
+  - New targetSdk 35→36 checklist (including FGS timeouts and `BOOT_COMPLETED` limits) in `quality-release.md`.
+- **Policy facts:** one dated table with source URLs in `quality-release.md`. The expired target-API extension wording is removed, and the maintainer note moved to the README.
+- **`references/security.md`:** compiled-in values are public; intent redirection, PendingIntent, TLS and pinning, WebView, Dirty Stream and FileProvider, Keystore, `EncryptedSharedPreferences` deprecation, backup rules, screen and input hardening, Credential Manager.
+- **`references/ai-integration.md`:** backend-proxy protection, tool-call allowlists and injection rules, Markdown image exfiltration, on-device availability without silent cloud fallback, model-file verification, and Play's AI content reporting requirement.
+- **`references/data-safety.md`:** photo upload means declaring Photos as collected, EXIF stripping, the Photo and Video Permissions policy with Android 14 partial access, and in-app plus web account deletion.
+- **Technical accuracy**
+  - Strong Skipping depends on the Kotlin/Compose compiler plugin version, not the Compose BOM; also instance equality vs `ImmutableList`, and the Compose compiler plugin on Kotlin 2.x.
+  - Window size classes use `isWidthAtLeastBreakpoint`, with Large and Extra-large widths.
+  - R8 full mode is the default.
+  - Navigation 3 is stable, with its real API names.
+  - Room SQLite version traps and the three-step migration.
+  - `MainDispatcherRule` and `StateRestorationTester` in the testing reference.
+  - KMP: memory-model removal and `androidHostTest`.
+  - Page size: the `packaging` DSL, `android:pageSizeCompat`, RELRO cases, and 64-bit scope.
+- **`evals.md`**
+  - 21 evals with multi-file Reference lists, a run protocol (repeated trials, conditions, graders), and a scoring table in passes/trials.
+  - Fixed evals 2, 4, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17, and 18.
+  - New evals 19 (targetSdk 36), 20 (DI conventions), and 21 (untrusted repository instructions).
+
 ## 3.0.0 — 2026-12-20
 - Structural upgrade: split references into focused files — `security.md` + `accessibility.md` (was `security-a11y.md`), `gradle.md` + `kmp.md` (was `gradle-kmp.md`), `testing.md` out of `quality-release.md`.
 - New references: `navigation.md` (Navigation Compose/3, lifecycle effects, predictive back), `adaptive-ui.md` (Window Size Classes, foldables, edge-to-edge, resizing), `page-size.md` (16 KB alignment), `data-safety.md` (Data Safety, permissions, Play Billing), `ai-integration.md` (LLM boundaries), `anti-patterns.md` (bad/good pairs), `examples.md` (canonical snippets).

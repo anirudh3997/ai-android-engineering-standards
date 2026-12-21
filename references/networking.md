@@ -10,4 +10,5 @@
 - Offline-capable screens: observe Room, refresh from network, define conflict rules.
 - Use WorkManager for deferrable uploads and sync, with constraints.
 - Parse defensively: tolerate unknown fields and enum values.
-- Redact tokens and personal data from logs; disable body logging in release.
+- Redact tokens and personal data from logs in every build type (`HttpLoggingInterceptor.redactHeader("Authorization")`, `"Cookie"`); disable body logging in release.
+- WorkManager workers get dependencies through a `WorkerFactory` (`@HiltWorker`, Koin, or manual), never by casting `applicationContext`; see references/examples.md.
