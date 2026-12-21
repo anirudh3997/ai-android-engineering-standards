@@ -1,7 +1,5 @@
 # android-engineering-standards
 
-[![validate](https://github.com/anirudh3997/ai-android-engineering-standards/actions/workflows/validate.yml/badge.svg)](https://github.com/anirudh3997/ai-android-engineering-standards/actions/workflows/validate.yml)
-
 An Android engineering skill for AI coding agents. It covers Kotlin, Jetpack Compose, architecture, Room migrations, stability, performance, security, accessibility, 16 KB page sizes, Play policy, and AI integration.
 
 `SKILL.md` is a router. An agent reads the short entry point, then opens only the reference files the task needs.
@@ -18,7 +16,6 @@ Generated with AI assistance and reviewed by Anirudh Mangalvedhe.
 - **18 reference files** covering architecture, navigation, adaptive UI, Kotlin/Compose, Gradle, KMP, networking, testing, performance, stability, security, accessibility, 16 KB page sizes, Data Safety, AI integration, release, bad/good code pairs, and canonical snippets
 - **4 verification scripts** — Gradle gates, ELF alignment check, Compose stability report parser, and a repo validator
 - **18 behavioural evals** with pass/fail criteria, the reference each should load, and a scoring table
-- **GitHub Actions** checks for frontmatter, reference routing, links, evals, and stale review dates
 
 ---
 
@@ -52,8 +49,6 @@ android-engineering-standards/
 │   ├── check_elf_alignment.sh# 16 KB page-size check for .so files and APKs
 │   ├── compose_stability_report.py  # Summarise Compose compiler stability reports
 │   └── check_skill.py        # Validate frontmatter, routing, links, evals
-├── .github/workflows/
-│   └── validate.yml
 └── references/
     ├── architecture.md       # Layers, modules, state, DI, legacy modules
     ├── navigation.md         # Navigation Compose/3, lifecycle effects, predictive back
@@ -104,7 +99,7 @@ python3 /path/to/android-engineering-standards/scripts/compose_stability_report.
 python3 scripts/check_skill.py
 ```
 
-This checks the frontmatter, semver version, `last_reviewed` age (180 days by default), that every reference is routed to from `SKILL.md`, that relative links resolve, and that every eval has pass/fail criteria. The same command runs in GitHub Actions.
+This checks the frontmatter, semver version, `last_reviewed` age (180 days by default), that every reference is routed to from `SKILL.md`, that relative links resolve, and that every eval has pass/fail criteria.
 
 ---
 

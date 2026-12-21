@@ -6,8 +6,7 @@
 - New `scripts/`: `verify.sh`, `check_elf_alignment.sh`, `compose_stability_report.py`, `check_skill.py`.
 - `SKILL.md`: added Pre-flight section (inspect build files, DI, navigation before editing), updated reference table for all 18 files, added AI non-negotiable, version 3.0.0, `baseline` metadata.
 - `evals.md`: 18 evals, each with the reference to load, prompt, pass and fail rules; scoring table.
-- `README.md`: neutral tone, pinned baseline versions, updated layout, script usage, contributing steps, CI badge.
-- Added `.github/workflows/validate.yml` (frontmatter, routing, links, evals, stale `last_reviewed`).
+- `README.md`: neutral tone, pinned baseline versions, updated layout, script usage, contributing steps.
 
 ## 2.2.2 — 2026-12-20
 - Eval fixes: Room suspend DAO is main-safe (fixed eval #1 fail rule), Play policy eval no longer hardcodes an API fact, renamed startup eval, added evals for Window Size Classes, ImmutableList vs Strong Skipping, lifecycle collection, process death, and accessibility, plus a scoring table.
