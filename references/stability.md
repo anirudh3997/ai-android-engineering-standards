@@ -27,7 +27,10 @@ Treat these as ceilings, not targets. Source: https://developer.android.com/topi
   - `ALTER TABLE … RENAME COLUMN` needs SQLite 3.25 (API 30+).
   - `ALTER TABLE … DROP COLUMN` needs SQLite 3.35 (API 34+).
 
-  If `minSdk` is lower, recreate the table instead (`CREATE TABLE new`, `INSERT INTO new SELECT …`, `DROP TABLE old`, `ALTER TABLE new RENAME TO old`), or let AutoMigration generate it.
+  If `minSdk` is below these levels, prefer an AutoMigration: Room generates the table recreation for you. If you write it by hand, recreate the table (`CREATE TABLE new`, `INSERT INTO new SELECT …`, `DROP TABLE old`, `ALTER TABLE new RENAME TO old`) and also:
+  - recreate every index declared on the entity (`CREATE INDEX` / `CREATE UNIQUE INDEX` with Room's `index_<table>_<column>` names), plus any triggers and views that used the table;
+  - handle foreign keys. When foreign keys are enforced, `DROP TABLE` on a parent table deletes child rows through `ON DELETE CASCADE`. Disable enforcement for the migration, or migrate children first, then run `PRAGMA foreign_key_check`;
+  - validate with `runMigrationsAndValidate(name, version, true)` and assert row counts before and after. Room's schema validation fails on missing indices ("Migration didn't properly handle …").
 - Do complex changes in three steps: add and backfill the new column, switch reads to it, then drop the old column in a later version.
 ## Fix process
 Reproduce, find the root cause, add a failing test, fix, and verify on the affected API levels and devices. Upload mapping files for every release.

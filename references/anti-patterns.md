@@ -117,7 +117,7 @@ val isTablet = context.resources.configuration.smallestScreenWidthDp >= 600
 ```
 Good:
 ```kotlin
-val twoPane = currentWindowAdaptiveInfo().windowSizeClass
+val twoPane = currentWindowAdaptiveInfoV2().windowSizeClass // adaptive 1.3.0+; older: currentWindowAdaptiveInfo()
     .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 ```
 Do not use the deprecated `windowWidthSizeClass` in new code.
@@ -127,9 +127,10 @@ Bad:
 ```kotlin
 if (BuildConfig.DEBUG) Log.d(TAG, "token=$token") // debug builds reach QA; logcat ends up in bug reports
 ```
-Good — never log the secret; log a fingerprint and redact headers:
+Good — never log the secret or any part of it; log a one-way fingerprint and redact headers:
 ```kotlin
-Log.d(TAG, "token len=${token.length} …${token.takeLast(4)}")
+val fingerprint = MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).take(4).joinToString("") { "%02x".format(it) }
+Log.d(TAG, "token len=${token.length} sha256=$fingerprint…") // enough to tell tokens apart, not to reuse one
 HttpLoggingInterceptor().apply { redactHeader("Authorization"); redactHeader("Cookie") }
 ```
 

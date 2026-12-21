@@ -4,7 +4,7 @@ An Android engineering skill for AI coding agents. It covers Kotlin, Jetpack Com
 
 `SKILL.md` is a router. An agent reads the short entry point, then opens only the reference files the task needs.
 
-**Verified against:** targetSdk 36, Kotlin 2.x, Compose compiler 2.x — last reviewed 2026-12-21. Android and Play requirements change on a schedule; verify current versions and deadlines before relying on them.
+**Verified against:** targetSdk 36 (Android 17 preview noted), AGP 9.x, Gradle 9.x, JDK 17+, Kotlin 2.x, Compose compiler 2.x — last reviewed 2026-12-21. Android and Play requirements change on a schedule; verify current versions and deadlines before relying on them.
 
 Generated with AI assistance and reviewed by Anirudh Mangalvedhe.
 
@@ -15,7 +15,7 @@ Generated with AI assistance and reviewed by Anirudh Mangalvedhe.
 - **Skill router** (`SKILL.md`) — when to use, pre-flight checks, non-negotiables, and a task-to-reference table
 - **18 reference files** covering architecture, navigation, adaptive UI, Kotlin/Compose, Gradle, KMP, networking, testing, performance, stability, security, accessibility, 16 KB page sizes, Data Safety, AI integration, release, bad/good code pairs, and canonical snippets
 - **4 verification scripts** — Gradle gates, ELF alignment check, Compose stability report parser, and a repo validator
-- **21 behavioural evals** with pass/fail criteria, the references each should load, a run protocol, and a scoring table
+- **22 behavioural evals** with pass/fail criteria, the references each should load, a run protocol, and a scoring table
 
 ---
 
@@ -31,7 +31,7 @@ Claude Code:
 git clone https://github.com/anirudh3997/ai-android-engineering-standards.git ~/.claude/skills/android-engineering-standards
 ```
 
-Other agents: clone into your agent's skills directory, or copy `SKILL.md`, `references/`, and `scripts/` (keep the executable bits) wherever your agent reads skills from. The scripts are referenced by path from `SKILL.md`, so they must sit next to it.
+Other agents: clone into your agent's skills directory, or copy `SKILL.md`, `references/`, and `scripts/` (keep the executable bits) wherever your agent reads skills from. The scripts are referenced by path from `SKILL.md`, so they must sit next to it. Name the installed folder `android-engineering-standards`, matching the skill's `name`. If you run blind evaluations, leave `evals.md` out of the installed copy; it is the answer key.
 
 ---
 
@@ -43,7 +43,7 @@ android-engineering-standards/
 ├── README.md
 ├── CHANGELOG.md
 ├── LICENSE                   # MIT
-├── evals.md                  # 21 behaviour checks with pass/fail criteria, protocol, and scoring
+├── evals.md                  # 22 behaviour checks with pass/fail criteria, protocol, and scoring
 ├── scripts/
 │   ├── verify.sh             # Gradle gates: detects format, lint, and unit-test tasks
 │   ├── check_elf_alignment.sh# 16 KB page-size check for .so files and APKs
@@ -94,7 +94,9 @@ bash "$SKILL_DIR/scripts/check_elf_alignment.sh" app/build/outputs/apk/release/a
 python3 "$SKILL_DIR/scripts/compose_stability_report.py" --fail-on-unstable
 ```
 
-`verify.sh` runs the project's own Gradle build, which executes the project's code (wrapper, plugins, build logic). Only run it in a repository you trust, or after checking `gradle/wrapper/gradle-wrapper.properties` (`distributionUrl` on `https://services.gradle.org/` with a `distributionSha256Sum`).
+`verify.sh` runs the project's own Gradle build, which executes the project's code: first the `gradlew` script and `gradle/wrapper/gradle-wrapper.jar`, then settings plugins, build logic, and tests. Only run it in a repository you trust. In any other repository, first inspect `gradlew`, `gradle/wrapper/gradle-wrapper.properties` (`distributionUrl` on `https\://services.gradle.org/...`; `distributionSha256Sum` is recommended but often absent), and the `org.gradle.*`/`systemProp.*` keys in `gradle.properties`, and prefer a sandbox. A "PASSED" result comes from the repository's own build, so it is only as trustworthy as the repository. `verify.sh` accepts only task names as arguments; Gradle flags such as `--init-script` are rejected.
+
+`check_elf_alignment.sh` finds `llvm-readelf` on `PATH` or in an installed NDK, and otherwise uses a built-in Python ELF parser. It also checks `GNU_RELRO`, and checks AAB alignment with `bundletool` when installed. Use `--require-zipalign` in CI so a skipped zip-alignment check exits 3 instead of 0.
 
 On Windows, run the scripts from Git Bash or WSL.
 
@@ -114,7 +116,9 @@ This checks:
 - that evals are numbered in sequence and each has Reference, Prompt, Pass, and Fail lines;
 - that the README counts and the `CHANGELOG.md` version match.
 
-Optionally also run the reference validator: `uvx --from skills-ref agentskills validate .` (the folder must be named `android-engineering-standards`).
+`check_skill.py` finds the repository from its own location, so it can be run from any directory.
+
+Optionally also run the reference validator: `uvx --from skills-ref agentskills validate "$PWD"`. It requires the folder name to match the skill's `name` (`android-engineering-standards`), so run it from an installed copy such as `~/.claude/skills/android-engineering-standards` or `~/.hermes/skills/android-engineering-standards`. A checkout named `ai-android-engineering-standards` fails that check, and so does passing `.`, which the validator sees as an empty folder name.
 
 ---
 

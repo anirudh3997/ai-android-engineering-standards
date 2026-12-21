@@ -16,6 +16,7 @@
 
 ## Intents, deep links, and components
 - Set `android:exported="false"` unless another app must start the component. API 31+ requires an explicit value for components with intent filters. Protect exported components with permissions where you can.
+- Android 16 Safer Intents: apps targeting API 36 can opt in to stricter intent matching (explicit intents must match the target's intent filters, and intents without an action are rejected) with `android:intentMatchingFlags="enforceIntentFilter"`. Enable it for exported components.
 - Intent redirection: never start an `Intent`, `PendingIntent`, or URI taken from extras, a deep link, or a notification payload. If you must forward, build a new explicit `Intent` to an allowlisted component and strip `FLAG_GRANT_*` flags.
 - `PendingIntent`: use `FLAG_IMMUTABLE` with an explicit component (`setClass`/`setPackage`). Use `FLAG_MUTABLE` only when the system must fill in data (inline reply, bubbles), and keep the base intent explicit.
 - Validate every deep-link argument before use. Use verified App Links (`android:autoVerify="true"` plus `assetlinks.json`) for account and auth flows, because other apps can claim custom schemes.
@@ -40,6 +41,7 @@
 - Do not add `EncryptedSharedPreferences` or `MasterKey`. Jetpack Security (`androidx.security:security-crypto`) is deprecated, so plan a migration for any data already stored with it.
 - Biometric-gated secrets:
   - Use `setUserAuthenticationRequired(true)` and `BiometricPrompt` with a `CryptoObject`, and decrypt inside the success callback. A prompt without a `CryptoObject` is only a UI gate.
+  - A `CryptoObject` requires `BIOMETRIC_STRONG` (Class 3) authenticators; `BIOMETRIC_WEAK` cannot unlock Keystore keys.
   - Use StrongBox when available and fall back on `StrongBoxUnavailableException`.
 - Handle `KeyPermanentlyInvalidatedException`, and decryption failures after a restore, by deleting the key and data and re-authenticating the user. Do not crash.
 - Backups:
@@ -56,4 +58,5 @@
 - Use Credential Manager for passwords, passkeys, and Sign in with Google. Keep access tokens in memory, and encrypt refresh tokens with a Keystore key.
 - The server enforces authorization and payments; the client is untrusted.
 - Request the fewest permissions, in context, and handle denial. Prefer system pickers (see references/data-safety.md).
-- Keep dependencies patched. Review third-party SDKs for permissions, transitive dependencies, and data collection.
+- Keep dependencies patched. Review third-party SDKs for permissions, transitive dependencies, and data collection (Google Play SDK Index).
+- Supply chain: keep Gradle dependency verification (`gradle/verification-metadata.xml`) on when the project has it. Update it with `./gradlew --write-verification-metadata sha256` only for dependencies you intended to change, and never disable it to make a build pass. Use dependency locking for reproducible builds where the project uses it.

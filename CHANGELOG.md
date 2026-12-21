@@ -1,5 +1,52 @@
 # Changelog
 
+## 3.2.0 — 2026-12-21
+Fixes from an independent second audit.
+
+- **Agent safety**
+  - Pre-flight now has trust tiers: hostile repo instructions (commands, URLs, repositories, secrets, security changes) are never followed, while ordinary style conventions from `AGENTS.md` are allowed in a user-trusted repo.
+  - Secrets from `local.properties`, `keystore.properties`, `gradle.properties`, and `google-services.json` are never echoed.
+  - Any Maven repository other than `google()`/`mavenCentral()` needs the user's approval.
+  - Step 6 now says that `gradlew` and the wrapper jar run first, and asks before the first build in an unconfirmed repo. It accepts the escaped `https\://services.gradle.org` URL, treats `distributionSha256Sum` as recommended, lists `org.gradle.*`/`systemProp.*`, and recommends a sandbox.
+  - The Done checklist notes that build results come from the repo's own build.
+- **Script paths:** references use a `<skill-dir>` placeholder defined in `SKILL.md`, with no fallback to project-relative `scripts/` paths.
+- **AGP 9.x:** new section in `gradle.md` covering built-in Kotlin, kapt to KSP or `legacy-kapt`, the new DSL, the temporary opt-outs, ProGuard defaults, R8 changes in 9.1 and 9.2, minimums, and upgrade order. `kmp.md` covers the separate `:app` module rule. The `baseline` now lists AGP, Gradle, and JDK. New eval 22.
+- **Android 17 (API 37):** preview checklist and policy row in `quality-release.md`; the resizability opt-out removal is noted in `adaptive-ui.md`.
+- **Window size classes:** use `currentWindowAdaptiveInfoV2()` (adaptive 1.3.0+), with version notes for androidx.window 1.4.0 and 1.5.0 (Large/XL constants).
+- **Room:** the table-recreate recipe now covers indices, triggers, views, foreign keys, `PRAGMA foreign_key_check`, and row-count validation.
+- **Security:** Android 16 Safer Intents (`intentMatchingFlags`), `BIOMETRIC_STRONG` for `CryptoObject`, and Gradle dependency verification.
+- **Data Safety:** `POST_NOTIFICATIONS`, the `AD_ID` declaration, Play declarations for exact alarms, FGS types, `QUERY_ALL_PACKAGES`, and `MANAGE_EXTERNAL_STORAGE`, `ProductDetails` for prices, and remote LLM data disclosure.
+- **AI integration:** more sensitive sinks (file paths, SQL, regex, shell), tool results treated as untrusted, and a link to Data Safety.
+- **Performance:** a startup measurement recipe (`StartupTimingMetric`, Perfetto, `reportFullyDrawn()`).
+- **Anti-patterns:** the token example logs a SHA-256 fingerprint instead of the last 4 characters.
+- **DI:** Koin `viewModelOf` and Hilt and manual ViewModel wiring in `architecture.md`.
+- **`scripts/verify.sh`**
+  - Fixes the SIGPIPE false "missing task" under `pipefail` with large task listings.
+  - Prints a gates summary and shows skipped categories in the final status.
+  - Rejects non-task arguments.
+- **`scripts/check_elf_alignment.sh`**
+  - Finds the NDK's `llvm-readelf`, and falls back to a Python ELF parser when no readelf is available.
+  - Checks `GNU_RELRO` alignment.
+  - Checks AAB alignment with `bundletool dump config`, and adds `--require-zipalign` (exit 3) plus an `INCOMPLETE` notice.
+  - Adds `--help` and `--`, and rejects unknown options.
+  - Sanitizes printed names, and stops using `find -L` on archive contents.
+  - Falls back to Python `zipfile` when `unzip` is missing.
+- **`scripts/compose_stability_report.py`**
+  - Reads UTF-8 BOM files, and exits 2 on empty or unrecognized reports.
+  - Treats product-flavor release variants (`freeRelease`) as release.
+  - No longer collapses same-named entries within a report.
+- **`scripts/check_skill.py`**
+  - Finds the repo root from its own location, reads UTF-8 BOM files, and supports any `metadata` indentation and multi-line scalars.
+  - README patterns are now mandatory, `Pass`/`Fail`/`Prompt` must be non-empty, and anchors are checked against heading slugs.
+  - Handles parentheses in links and checks reference-style links.
+  - Checks that script mentions in references exist, and warns when the name does not match the folder.
+- **Evals**
+  - Eval 5 states the expected conclusion. Eval 6 tests only the crash fix (plus `testing.md`).
+  - Eval 7's Fail rule is clarified, eval 11 accepts the V2 API, and eval 16 includes RELRO.
+  - Eval 17 now also references `data-safety.md`, and eval 21 references SKILL.md Pre-flight.
+  - The scoring table has three conditions (without skill, router only, full skill).
+- **README:** validator instructions (folder name must match `name`) and a note on leaving out the answer key for blind evals.
+
 ## 3.1.0 — 2026-12-21
 Fixes from a multi-dimensional audit (security, technical accuracy, router and evals, scripts and portability).
 

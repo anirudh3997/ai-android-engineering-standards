@@ -30,7 +30,7 @@
   - A composable that receives a new `List` instance on every emission still recomposes, even when the contents are equal.
   - Fix that first by keeping the same instance: build the list once in the ViewModel, or `remember` it with correct keys.
 - Use `ImmutableList`, an `@Immutable` wrapper, or a `stabilityConfigurationFiles` entry only in two cases: Strong Skipping is off (older compiler), or a measurement shows equal-but-new instances are the problem. Do not wrap every collection by default.
-- Inspect stability with compiler reports: `python3 "${CLAUDE_SKILL_DIR}/scripts/compose_stability_report.py"`, run from the project root after a release build.
+- Inspect stability with compiler reports: `python3 <skill-dir>/scripts/compose_stability_report.py`, run from the project root after a release build.
 ## Cross-references
 - WorkManager and background limits: references/networking.md and references/examples.md.
 - Edge-to-edge insets, predictive back, and large or resizable screens: references/adaptive-ui.md and references/navigation.md.

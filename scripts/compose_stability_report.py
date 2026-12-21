@@ -12,9 +12,29 @@ Android project root picks up <module>/build/compose_compiler for all modules.
 .git, .gradle and node_modules are skipped.
 
 Report files are named <module>_<variant>-classes.txt / -composables.txt.
---variant defaults to "release" when release reports exist, otherwise all
-variants. Entries are de-duplicated per (report dir, module, name), so debug and
-release reports never double-count.
+A variant is release-type when its lowercase name ends with "release"
+(release, freeRelease, paidRelease, prodRelease).
+
+--variant selection:
+  (default)            every release-type variant if any exist, otherwise all
+  release, debug, ...  an all-lowercase name selects every variant whose name
+                       ends with it (case-insensitive): "release" selects
+                       freeRelease, paidRelease and release
+  freeRelease          a name containing an uppercase letter selects exactly
+                       that variant (case-insensitive)
+  all                  every variant
+Files without a variant in their name are always included. If nothing matches,
+the script exits 2 and lists the available variants.
+
+Counting: nothing is de-duplicated. Every class / composable record is kept,
+keyed by (report dir, module, variant, position in file), so two same-named
+entries in one file (e.g. "stable class State" and "unstable class State" from
+different packages) are both counted; repeated names are listed as "Name #2".
+Because the default selects only release-type variants, debug and release
+reports of the same module are not double-counted. When several variants are
+selected (e.g. freeRelease and paidRelease), each is counted separately, the
+summary shows per-variant counts, and findings are tagged "UserCard [freeRelease]".
+Files are read as UTF-8 (a leading BOM is ignored).
 
 The Compose compiler writes these reports when enabled in the module build:
 
@@ -42,7 +62,9 @@ Exit codes:
   1  --fail-on-unstable and restartable non-skippable composables exist, or
      --fail-on-unstable-classes and unstable classes exist (this flag also
      implies the composable check)
-  2  no reports found
+  2  no reports found, no reports for the selected variant, or reports found
+     but zero classes and zero composables parsed (empty files or an
+     unrecognized report format)
 
 Only stdlib is used (Python 3.8+), so it runs in any CI image with Python 3.
 """
@@ -54,7 +76,6 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 CLASSES_SUFFIX = "-classes.txt"
 COMPOSABLES_SUFFIX = "-composables.txt"
@@ -77,10 +98,10 @@ def has_reports(directory: Path) -> bool:
         return False
 
 
-def find_report_dirs(root: Path) -> List[Path]:
+def find_report_dirs(root: Path) -> list[Path]:
     if has_reports(root):
         return [root]
-    found: List[Path] = []
+    found: list[Path] = []
     for dirpath, dirnames, _ in os.walk(root):
         current = Path(dirpath)
         if current.name == "compose_compiler" and current.parent.name == "build":
@@ -96,7 +117,7 @@ def find_report_dirs(root: Path) -> List[Path]:
     return sorted(found)
 
 
-def split_name(filename: str) -> Tuple[str, Optional[str], str]:
+def split_name(filename: str) -> tuple[str, str | None, str]:
     """Return (module, variant or None, kind) for a report file name."""
     if filename.endswith(CLASSES_SUFFIX):
         prefix, kind = filename[: -len(CLASSES_SUFFIX)], "classes"
@@ -109,7 +130,19 @@ def split_name(filename: str) -> Tuple[str, Optional[str], str]:
     return prefix, None, kind
 
 
-def collect_files(dirs: List[Path]) -> List[Tuple[Path, str, Optional[str], str]]:
+def is_release(variant: str | None) -> bool:
+    return variant is not None and variant.lower().endswith("release")
+
+
+def variant_matches(variant: str, wanted: str) -> bool:
+    """All-lowercase names (release, debug) match by build-type suffix; others exactly."""
+    v, w = variant.lower(), wanted.lower()
+    if wanted == w:
+        return v.endswith(w)
+    return v == w
+
+
+def collect_files(dirs: list[Path]) -> list[tuple[Path, str, str | None, str]]:
     files = []
     for d in dirs:
         for p in sorted(d.iterdir()):
@@ -119,7 +152,7 @@ def collect_files(dirs: List[Path]) -> List[Tuple[Path, str, Optional[str], str]
     return files
 
 
-def parse_classes(text: str) -> List[Tuple[str, str]]:
+def parse_classes(text: str) -> list[tuple[str, str]]:
     out = []
     for line in text.splitlines():
         m = CLASS_RE.match(line)
@@ -128,10 +161,10 @@ def parse_classes(text: str) -> List[Tuple[str, str]]:
     return out
 
 
-def parse_composables(text: str) -> List[Dict[str, object]]:
+def parse_composables(text: str) -> list[dict[str, object]]:
     """Return one entry per composable signature with its flags and unstable params."""
-    entries: List[Dict[str, object]] = []
-    current: Optional[Dict[str, object]] = None
+    entries: list[dict[str, object]] = []
+    current: dict[str, object] | None = None
     for line in text.splitlines():
         if line and not line[0].isspace():
             m = SIGNATURE_RE.match(line)
@@ -157,7 +190,7 @@ def parse_composables(text: str) -> List[Dict[str, object]]:
     return entries
 
 
-def print_list(title: str, items: List[str], max_list: int) -> None:
+def print_list(title: str, items: list[str], max_list: int) -> None:
     if not items:
         return
     print(f"\n{title}:")
@@ -204,53 +237,40 @@ def main() -> int:
         no_reports_hint()
         return 2
 
-    variants = sorted({v for _, _, v, _ in files if v is not None})
+    variants = sorted({v for _, _, v, _ in files if v is not None}, key=str.lower)
     if args.variant is None:
-        selected = "release" if any(v.lower() == "release" for v in variants) else "all"
+        selected = "release" if any(is_release(v) for v in variants) else "all"
+        selected_desc = f"{selected} (default)"
     else:
         selected = args.variant
+        selected_desc = selected
     if selected.lower() != "all":
-        files = [f for f in files if f[2] is None or f[2].lower() == selected.lower()]
-        if not files:
+        matched = [v for v in variants if variant_matches(v, selected)]
+        files = [f for f in files if f[2] is None or f[2] in matched]
+        if not files or (variants and not matched):
             print(f"error: no reports for variant '{selected}' (available: {', '.join(variants) or 'none'})",
                   file=sys.stderr)
             return 2
+    selected_variants = sorted({f[2] for f in files if f[2] is not None}, key=str.lower)
 
-    classes: Dict[Tuple[str, str, str], str] = {}
-    composables: Dict[Tuple[str, str, str, Tuple[str, ...]], Dict[str, object]] = {}
-    for path, module, _, kind in files:
-        text = path.read_text(encoding="utf-8", errors="replace")
+    # Key: (report dir, module, variant, kind, index in file). No de-duplication.
+    classes: list[tuple[tuple[str, str, str, int], str, str]] = []
+    composables: list[tuple[tuple[str, str, str, int], dict[str, object]]] = []
+    file_counts: list[tuple[Path, str, int]] = []
+    for path, module, variant, kind in files:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
         d = str(path.parent)
+        v = variant or ""
         if kind == "classes":
-            for name, stability in parse_classes(text):
-                classes.setdefault((d, module, name), stability)
+            parsed_classes = parse_classes(text)
+            for i, (name, stability) in enumerate(parsed_classes):
+                classes.append(((d, module, v, i), name, stability))
+            file_counts.append((path, "classes", len(parsed_classes)))
         else:
-            for entry in parse_composables(text):
-                key = (d, module, str(entry["name"]), tuple(entry["params"]))  # type: ignore[arg-type]
-                composables.setdefault(key, entry)
-
-    multi_module = len({(f[0].parent, f[1]) for f in files}) > 1
-
-    def label(key: Tuple[str, ...]) -> str:
-        return f"{key[1]}: {key[2]}" if multi_module else key[2]
-
-    by_stability: Dict[str, List[str]] = {"stable": [], "unstable": [], "runtime": []}
-    for key, stability in sorted(classes.items()):
-        by_stability[stability].append(label(key))
-
-    restartable = skippable = non_restartable = 0
-    not_skippable: List[str] = []
-    for key, entry in sorted(composables.items()):
-        if entry["skippable"]:
-            skippable += 1
-        if not entry["restartable"]:
-            non_restartable += 1
-            continue
-        restartable += 1
-        if not entry["skippable"]:
-            params = entry["unstable_params"]
-            suffix = f" (unstable params: {', '.join(params)})" if params else ""  # type: ignore[arg-type]
-            not_skippable.append(label(key) + suffix)
+            parsed = parse_composables(text)
+            for i, entry in enumerate(parsed):
+                composables.append(((d, module, v, i), entry))
+            file_counts.append((path, "composables", len(parsed)))
 
     def rel(p: Path) -> str:
         if p == root:
@@ -261,15 +281,80 @@ def main() -> int:
             r = str(p)
         return r
 
+    if not classes and not composables:
+        print("error: unrecognized or empty Compose compiler reports "
+              "(0 classes and 0 composables parsed) in:", file=sys.stderr)
+        for path, _, _ in file_counts:
+            print(f"  {rel(path)}", file=sys.stderr)
+        return 2
+
+    multi_module = len({(f[0].parent, f[1]) for f in files}) > 1
+    multi_variant = len(selected_variants) > 1
+
+    def labeller():
+        seen: dict[tuple[str, str, str, str], int] = {}
+
+        def label(key: tuple[str, str, str, int], name: str) -> str:
+            group = (key[0], key[1], key[2], name)
+            seen[group] = seen.get(group, 0) + 1
+            text = f"{key[1]}: {name}" if multi_module else name
+            if seen[group] > 1:
+                text += f" #{seen[group]}"
+            if multi_variant and key[2]:
+                text += f" [{key[2]}]"
+            return text
+        return label
+
+    class_label = labeller()
+    by_stability: dict[str, list[str]] = {"stable": [], "unstable": [], "runtime": []}
+    per_variant: dict[str, dict[str, int]] = {}
+
+    def bucket(variant: str) -> dict[str, int]:
+        return per_variant.setdefault(variant, {"stable": 0, "unstable": 0, "runtime": 0,
+                                                "composables": 0, "not_skippable": 0})
+
+    for key, name, stability in classes:
+        by_stability[stability].append(class_label(key, name))
+        bucket(key[2])[stability] += 1
+
+    composable_label = labeller()
+    restartable = skippable = non_restartable = 0
+    not_skippable: list[str] = []
+    for key, entry in composables:
+        text = composable_label(key, str(entry["name"]))
+        bucket(key[2])["composables"] += 1
+        if entry["skippable"]:
+            skippable += 1
+        if not entry["restartable"]:
+            non_restartable += 1
+            continue
+        restartable += 1
+        if not entry["skippable"]:
+            params = entry["unstable_params"]
+            suffix = f" (unstable params: {', '.join(params)})" if params else ""  # type: ignore[arg-type]
+            not_skippable.append(text + suffix)
+            bucket(key[2])["not_skippable"] += 1
+
     print("Compose compiler report summary")
     print("  report dirs:")
     for d in dirs:
         print(f"    {rel(d)}")
-    print(f"  variant:     {selected} (available: {', '.join(variants) or 'unknown'})")
+    print(f"  variant:     {selected_desc} -> {', '.join(selected_variants) or 'unnamed'} "
+          f"(available: {', '.join(variants) or 'unknown'})")
+    print("  files parsed:")
+    for path, _, count in file_counts:
+        print(f"    {rel(path)}: {count} parsed")
     print(f"  classes:     {len(by_stability['stable'])} stable, {len(by_stability['unstable'])} unstable, "
           f"{len(by_stability['runtime'])} runtime")
     print(f"  composables: {len(composables)} total, {restartable} restartable, {skippable} skippable, "
           f"{len(not_skippable)} restartable-not-skippable, {non_restartable} non-restartable")
+    if multi_variant:
+        print("  per variant:")
+        for variant in sorted(per_variant, key=str.lower):
+            c = per_variant[variant]
+            print(f"    {variant or '(unnamed)'}: classes {c['stable']} stable / {c['unstable']} unstable / "
+                  f"{c['runtime']} runtime; composables {c['composables']}, "
+                  f"{c['not_skippable']} restartable-not-skippable")
 
     print_list("Restartable but not skippable composables", not_skippable, args.max_list)
     print_list("Unstable classes (do not block skipping under Strong Skipping)", by_stability["unstable"],

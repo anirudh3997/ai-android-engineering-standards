@@ -26,6 +26,10 @@
 - Stay with the project's navigation library. For new apps and type-safe routes, see references/navigation.md (it owns the Navigation Compose vs Navigation 3 choice).
 ## Dependency injection
 - Follow the project's existing DI framework. When starting fresh, use Hilt for apps and Koin for smaller or KMP modules.
+- Obtain ViewModels through that framework:
+  - Hilt: `@HiltViewModel` + `@Inject constructor`, then `hiltViewModel()`.
+  - Koin: declare `viewModelOf(::SettingsViewModel)` (or `viewModel { SettingsViewModel(get()) }`) in a Koin module, then `koinViewModel()`.
+  - Manual DI: a `ViewModelProvider.Factory` or `viewModel { … }` initializer.
 - Do not add Hilt to a project that uses manual DI or Koin unless the task is the migration.
 - Inject interfaces at layer boundaries; do not inject `Context` into ViewModels.
 - Scope objects to the smallest lifetime that is correct; avoid app-scoped state holders for screen data.

@@ -5,7 +5,7 @@ Treat model output as untrusted input, exactly like a network response. Treat ev
 ## Boundaries
 - Keep authentication, authorisation, payments, and business rules outside the model. The model proposes; app and server code decide.
 - Never put provider API keys or secrets in the app, prompts, or logs. Call your own backend (see references/security.md).
-- Do not send personal or sensitive user data to remote models without disclosure and consent. Send only the fields the feature needs, redact identifiers, and check the provider's data-retention terms.
+- Do not send personal or sensitive user data to remote models without disclosure and consent. Send only the fields the feature needs, redact identifiers, and check the provider's data-retention terms. Declare what is sent in the Play Data Safety form (see references/data-safety.md).
 
 ## Backend proxy
 - The proxy authenticates each user, enforces per-user quotas and rate limits, and verifies App Check or Play Integrity tokens. Add replay protection for expensive calls.
@@ -15,7 +15,8 @@ Treat model output as untrusted input, exactly like a network response. Treat ev
 - Prompt wording is not a security control. Give each context only the tools it needs, from an allowlist.
 - Validate every tool call and its arguments against business rules on the server. Run tools with the signed-in user's permissions, never elevated ones.
 - Require explicit user confirmation before any action that sends data or messages, shares, spends money, or deletes. Build the confirmation UI from app data (catalog price, resolved recipient), not from model text.
-- Never pass a model-chosen URL, `Intent`, deep link, or navigation route to `startActivity`, a WebView, or the navigator without an allowlist check.
+- Never pass model output to a sensitive sink without validation. Sensitive sinks include `startActivity` (URLs, `Intent`s, deep links), a WebView, the navigator (routes), file paths (path traversal), SQL (use bound parameters only), regular expressions (catastrophic backtracking), and shell or `Runtime.exec` commands (never). Use an allowlist or a typed parser for each.
+- Treat tool results that come back into the model's context (fetched pages, search results, file contents) as untrusted input too. They can carry instructions.
 
 ## Structured output
 - Request a schema (JSON schema / function calling) and validate the response against it before use.

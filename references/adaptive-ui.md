@@ -1,12 +1,16 @@
 # Adaptive UI, windows, and insets
 
 ## Window size classes
-- Use `currentWindowAdaptiveInfo().windowSizeClass` and its breakpoint helpers. Do not use hardcoded tablet booleans or raw `screenWidthDp` comparisons.
+- Use the window size class and its breakpoint helpers. Do not use hardcoded tablet booleans or raw `screenWidthDp` comparisons.
   ```kotlin
-  val windowSizeClass = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true).windowSizeClass
+  // material3-adaptive 1.3.0+: V2 reports Large and Extra-large widths by default
+  val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
   val twoPane = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
   ```
-- `windowWidthSizeClass` and `WindowWidthSizeClass` are deprecated in androidx.window 1.4. Use `isWidthAtLeastBreakpoint(...)` and `isHeightAtLeastBreakpoint(...)` instead.
+- Versions:
+  - `androidx.compose.material3.adaptive:adaptive` 1.3.0 deprecates `currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = …)` in favour of `currentWindowAdaptiveInfoV2()`. On adaptive older than 1.3.0, use `currentWindowAdaptiveInfo()`, which reports only Compact, Medium, and Expanded widths.
+  - `windowWidthSizeClass` and `WindowWidthSizeClass` were deprecated in androidx.window 1.4.0; use `isWidthAtLeastBreakpoint(...)` and `isHeightAtLeastBreakpoint(...)`.
+  - The `WIDTH_DP_LARGE_LOWER_BOUND` and `WIDTH_DP_EXTRA_LARGE_LOWER_BOUND` constants need `androidx.window:window-core` 1.5.0+.
 - Width classes:
   - Compact: under 600dp.
   - Medium: 600–839dp (`WIDTH_DP_MEDIUM_LOWER_BOUND`).
@@ -14,7 +18,7 @@
   - Large: 1200–1599dp (`WIDTH_DP_LARGE_LOWER_BOUND`).
   - Extra-large: 1600dp and over (`WIDTH_DP_EXTRA_LARGE_LOWER_BOUND`).
 
-  Large and Extra-large are reported only with `supportLargeAndXLargeWidth = true`.
+  Large and Extra-large are reported by `currentWindowAdaptiveInfoV2()` (or, before adaptive 1.3.0, only with `supportLargeAndXLargeWidth = true`).
 - Height classes: Compact under 480dp, Medium 480–899dp, Expanded 900dp and over.
 - Drive layout decisions from the class (single pane, list-detail, navigation rail). Prefer the Material 3 adaptive scaffolds (`NavigationSuiteScaffold`, `ListDetailPaneScaffold`). Test at the breakpoint edges.
 - Never assume a phone. Apps can run in split-screen, freeform, or desktop-windowing modes at any window size.
@@ -28,7 +32,7 @@
 ## Orientation and resizability
 - Apps targeting API 36, on displays with a smallest width of 600dp or more: Android 16 ignores `screenOrientation`, `resizeableActivity="false"`, `minAspectRatio`/`maxAspectRatio`, and `setRequestedOrientation()`. Games are exempt.
   - Layouts must work in every orientation and aspect ratio.
-  - `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` is a temporary opt-out that stops working at API 37.
+  - `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` is a temporary opt-out. It is removed for apps targeting API 37 (Android 17), where large-screen resizability and orientation support become mandatory (see the targetSdk 37 notes in references/quality-release.md).
 - On phones, lock orientation only when the task truly requires it.
 
 ## Foldables and posture

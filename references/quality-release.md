@@ -16,6 +16,7 @@ These are the dated facts the skill relies on. Other files link here instead of 
 | Vitals thresholds | Crash and ANR bad-behaviour thresholds are in references/stability.md. | https://developer.android.com/topic/performance/vitals |
 | Android 16 behaviour changes | See the targetSdk checklist below. | https://developer.android.com/about/versions/16/behavior-changes-16 |
 | Android 15 behaviour changes | See the targetSdk checklist below. | https://developer.android.com/about/versions/15/behavior-changes-15 |
+| Android 17 (API 37) behaviour changes | Preview checklist below. The Play deadline for targeting API 37 is not announced (unverified as of 2026-12-21). | https://developer.android.com/about/versions/17/behavior-changes-17 |
 
 ## targetSdk bump checklist
 Raising targetSdk to 35 (Android 15), if not done yet:
@@ -33,9 +34,15 @@ Raising targetSdk to 36 (Android 16):
 - Read the full behaviour-change pages linked above for anything else that touches APIs the app uses.
 - Test on an Android 16 emulator or device with the new target, and report device checks you did not run as "not verified".
 
+Preparing for targetSdk 37 (Android 17). This is a preview list; read the behaviour-changes page before relying on it:
+- Large-screen resizability and orientation support become mandatory. `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` no longer opts out, so finish the adaptive-layout work from the API 36 list first.
+- Local-network access needs the `ACCESS_LOCAL_NETWORK` runtime permission. Request it in context, and handle denial for LAN discovery, casting, and IoT features.
+- Reflection that modifies `static final` fields is blocked. Check libraries and test code that patch constants through reflection.
+- Recheck SMS one-time-password flows against the page's timing changes, and prefer the SMS Retriever or SMS User Consent APIs.
+
 ## Release
 - Test the minified release build.
-- Apps with native code: run `bash "${CLAUDE_SKILL_DIR}/scripts/check_elf_alignment.sh"` on the release APK or AAB (references/page-size.md).
+- Apps with native code: run `bash <skill-dir>/scripts/check_elf_alignment.sh` on the release APK or AAB (references/page-size.md).
 - Changes that affect permissions or data collection must match the Play Data Safety form; see references/data-safety.md.
 - Use feature flags and staged rollout. Define halt thresholds and watch vitals (thresholds in references/stability.md).
 - Keep old API versions working, because users do not all update at once.
